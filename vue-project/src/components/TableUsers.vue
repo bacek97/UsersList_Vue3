@@ -1,72 +1,37 @@
 <template>
-  <a-table :columns="columns" :data-source="data" @resizeColumn="handleResizeColumn">
-    <template #headerCell="{ column }">
-      <template v-if="column.key === 'name'">
-        <span>
-          <smile-outlined />
-          Метки
-        </span>
-      </template>
-    </template>
-
+  <a-table :columns="columns" :data-source="users" @resizeColumn="handleResizeColumn">
     <template #bodyCell="{ column, record }">
-      <template v-if="column.key === 'name'">
-        <a>
-          {{ record.name }}
-        </a>
+        <template v-if="column.key === 'labels'">
+            <a-input
+            v-model:value="record.labelsText"
+            @blur="e => updateLabels(record.key, e.target.value)"
+            />
+        </template>
+      <template v-else-if="column.key === 'password'">
+        <a-input-password v-model:value="record.password" v-model:visible="record.visible" placeholder="input password" />
       </template>
-      <template v-else-if="column.key === 'tags'">
-        <!-- <span>
-          <a-tag
-            v-for="tag in record.tags"
-            :key="tag"
-            :color="tag === 'loser' ? 'volcano' : tag.length > 5 ? 'geekblue' : 'green'"
-          >
-            {{ tag.toUpperCase() }}
-          </a-tag>
-        </span> -->
-        <a-input-password v-model:value="pass1" placeholder="input password" />
-      </template>
-      <template v-else-if="column.key === 'age'">
+      <template v-else-if="column.key === 'type'">
             <a-select
                 ref="select"
-                v-model:value="user1"
+                v-model:value="record.type"
                 style="width: 120px"
+                @change="type => handleTypeChange(record, type)"
                 >
-                <a-select-option value="jack">Jack</a-select-option>
-                <a-select-option value="lucy">Lucy</a-select-option>
-                <a-select-option value="disabled" disabled>Disabled</a-select-option>
-                <a-select-option value="Yiminghe">yiminghe</a-select-option>
+                <a-select-option value="LDAP">LDAP</a-select-option>
+                <a-select-option value="local">Локальная</a-select-option>
             </a-select>
       </template>
-      <template v-else-if="column.key === 'address'">
-        <!-- <span>
-          <a>Invite 一 {{ record.name }}</a>
-          <a-divider type="vertical" />
-          <a>Delete</a>
-          <a-divider type="vertical" />
-          <a class="ant-dropdown-link">
-            More actions
-            <down-outlined />
-          </a>
-        </span> -->
-        
-         <a-input v-model:value="user1" placeholder="Basic usage" />
+      <template v-else-if="column.key === 'login'">
+         <a-input :value="record.login"   @input="e => {
+            if (e.target.value.length <= 10) {
+                record.login = e.target.value
+            }
+        }" :status="false ? null : 'error'" placeholder="Login" />
       </template>
       <template v-else-if="column.key === 'action'">
-        <!-- <span>
-          <a>Invite 一 {{ record.name }}</a>
-          <a-divider type="vertical" />
-          <a>Delete</a>
-          <a-divider type="vertical" />
-          <a class="ant-dropdown-link">
-            More actions
-            <down-outlined />
-          </a>
-        </span> -->
         <a>
 
-            <DeleteOutlined />
+            <DeleteOutlined @click="userStore.removeUserByKey(record.key)" />
         </a>
       </template>
     </template>
@@ -77,69 +42,78 @@ import { ref } from 'vue';
 import { SmileOutlined, DownOutlined } from '@ant-design/icons-vue';
 import type { TableColumnsType } from 'ant-design-vue';
 import { DeleteOutlined } from '@ant-design/icons-vue';
-import { useUsersStore } from '@/stores/users';
 
-const userStore = useUsersStore();
 
 const user1 = ref<string>('');
 const pass1 = ref<string>('');
 
-const data = ref(userStore.users);
-//  [
-//   {
-//     key: '0',
-//     labels: [{text: ''}],
-//     type: '',
-//     login: '',
-//     password: '',
-//   }
-// //   {
-// //     key: '1',
-// //     name: 'John Brown',
-// //     age: 32,
-// //     address: 'New York No. 1 Lake Park',
-// //     tags: ['nice', 'developer'],
-// //   },
-// //   {
-// //     key: '2',
-// //     name: 'Jim Green',
-// //     age: 42,
-// //     address: 'London No. 1 Lake Park',
-// //     tags: ['loser'],
-// //   },
-// //   {
-// //     key: '3',
-// //     name: 'Joe Black',
-// //     age: 32,
-// //     address: 'Sidney No. 1 Lake Park',
-// //     tags: ['cool', 'teacher'],
-// //   },
-// ];
+import { storeToRefs } from 'pinia';
+import { useUsersStore } from '@/stores/users';
+const userStore = useUsersStore();
+const { users } = storeToRefs(userStore);
+
+
+import { onMounted, watch } from 'vue';
+watch(users, (newUsers) => {
+    newUsers.forEach(record => {
+        record.labelsText = record.labels.map(l => l.text).join(';');
+        record.visible = record.type === 'local';
+              console.log('record', record);
+  });
+}, { immediate: true, deep: true });
+
+function handleTypeChange(record, type) {
+  record.type = type;
+  if (type === 'LDAP') {
+    record.password = null;
+    // record.visible = false;
+  } 
+  else {
+    // record.visible = true;
+    if (record.password === null) record.password = '';
+  }
+}
+
+// function updateLabels(record) {
+//     console.log('updateLabels', record);
+//   record.labels = record.labelsText
+//     .split(';')
+//     .map(t => ({ text: t.trim() }))
+//     .filter(i => i.text.length > 0);
+// }
+
+// import { updateUserLabels } from '@/stores/users';
+
+function updateLabels(key, record) {
+    console.log('updateLabels', record);
+  const newLabels = record
+    .split(';')
+    .map(t => ({ text: t.trim() }))
+    .filter(i => i.text.length > 0);
+
+  // Найти пользователя по id и обновить через стор
+  userStore.updateUserLabels(key, newLabels);
+}
 
 const columns = ref<TableColumnsType>([
   {
     dataIndex: 'labels',
+    title: 'Метки',
     key: 'labels',
-    // resizable: true,
-    // width: 150,
   },
   {
     title: 'Тип записи',
     dataIndex: 'type',
-    key: 'age',
-    // resizable: true,
-    // width: 100,
-    // minWidth: 100,
-    // maxWidth: 200,
+    key: 'type',
   },
   {
     title: 'Логин',
     dataIndex: 'login',
-    key: 'address',
+    key: 'login',
   },
   {
     title: 'Пароль',
-    key: 'tags',
+    key: 'password',
     dataIndex: 'password',
   },
   {
