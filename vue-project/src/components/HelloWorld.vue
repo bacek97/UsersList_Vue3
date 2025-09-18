@@ -1,18 +1,26 @@
 <script setup lang="ts">
+import TableUsers from './TableUsers.vue'
+
 defineProps<{
   msg: string
 }>()
+import { ref } from 'vue';
+
+type SizeType = 'small' | 'middle' | 'large' | undefined;
+
+const gapSize = ref<SizeType | 'customize'>('small');
+
+const customGapSize = ref<number>(0);
 </script>
 
 <template>
-  <div class="greetings">
-    <h1 class="green">{{ msg }}</h1>
-    <h3>
-      You’ve successfully created a project with
-      <a href="https://vite.dev/" target="_blank" rel="noopener">Vite</a> +
-      <a href="https://vuejs.org/" target="_blank" rel="noopener">Vue 3</a>.
-    </h3>
-  </div>
+    <a-flex gap="middle" vertical>
+    <a-flex :gap="gapSize !== 'customize' ? gapSize : customGapSize">
+      <p>Учетные записи</p>
+      <a-button>+</a-button>
+    </a-flex>
+    <TableUsers />
+  </a-flex>
 </template>
 
 <style scoped>
